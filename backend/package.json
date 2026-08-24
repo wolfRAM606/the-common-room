@@ -17,8 +17,7 @@
     "testEnvironment": "node",
     "testMatch": [
       "**/__tests__/**/*.test.js"
-    ],
-    "setupFilesAfterFramework": []
+    ]
   },
   "prisma": {
     "seed": "node prisma/seed.js"

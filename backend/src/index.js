@@ -14,7 +14,19 @@ const app = express();
 
 // CORS
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (like mobile apps or curl) or matching dev/prod URLs
+    if (!origin) return callback(null, true);
+    if (process.env.FRONTEND_URL) {
+      const allowed = process.env.FRONTEND_URL.split(',').map(s => s.trim());
+      if (allowed.includes(origin) || allowed.includes('*')) return callback(null, true);
+    }
+    // Also allow any vercel.app preview domain or localhost by default
+    if (origin.endsWith('.vercel.app') || origin.startsWith('http://localhost:')) {
+      return callback(null, true);
+    }
+    callback(null, true);
+  },
   credentials: true,
 }));
 

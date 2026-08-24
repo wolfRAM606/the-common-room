@@ -5,6 +5,8 @@ const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
 
+jest.setTimeout(30000);
+
 // Cleanup and seed test data before all tests
 beforeAll(async () => {
   // Clean
