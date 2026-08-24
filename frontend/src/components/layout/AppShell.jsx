@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { logout as apiLogout } from '../../services/auth';
 import { getInitials } from '../../utils/helpers';
+import { sounds } from '../../utils/soundEffects';
+import CustomCursor from '../common/CustomCursor';
 
 // Inline SVG archway logo mark
 function ArchMark({ size = 24 }) {
@@ -16,7 +19,6 @@ function ArchMark({ size = 24 }) {
   );
 }
 
-// Sun & Moon icons for theme toggle
 function SunIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -41,6 +43,24 @@ function MoonIcon() {
   );
 }
 
+function VolumeIcon({ muted }) {
+  if (muted) {
+    return (
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="23" y1="9" x2="17" y2="15" />
+        <line x1="17" y1="9" x2="23" y2="15" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+    </svg>
+  );
+}
+
 const RESIDENT_NAV = [
   { to: '/overview', label: 'Overview' },
   { to: '/complaints', label: 'My Complaints' },
@@ -60,11 +80,18 @@ const ADMIN_NAV = [
 export default function AppShell() {
   const { user, signOut } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const [isMuted, setIsMuted] = useState(() => sounds.isMuted());
   const navigate = useNavigate();
   const isAdmin = user?.role === 'ADMIN';
   const navItems = isAdmin ? ADMIN_NAV : RESIDENT_NAV;
 
+  const handleSoundToggle = () => {
+    const nextMuted = sounds.toggleMute();
+    setIsMuted(nextMuted);
+  };
+
   async function handleLogout() {
+    sounds.playClick();
     try { await apiLogout(); } catch {}
     signOut();
     navigate('/login');
@@ -72,6 +99,9 @@ export default function AppShell() {
 
   return (
     <div className="app-shell">
+      {/* Custom Magnetic Cursor */}
+      <CustomCursor />
+
       <aside className="app-sidebar" role="navigation" aria-label="Main navigation">
         {/* Brand Header */}
         <div className="sidebar-brand">
@@ -83,15 +113,29 @@ export default function AppShell() {
             </div>
           </div>
 
-          {/* Theme Toggle in Brand Area */}
-          <button
-            className="theme-toggle-btn"
-            onClick={toggleTheme}
-            title={isDark ? 'Switch to warm linen theme' : 'Switch to dark theme'}
-            aria-label="Toggle dark/light theme"
-          >
-            {isDark ? <SunIcon /> : <MoonIcon />}
-          </button>
+          {/* Quick Action Switches (Theme & Sound) */}
+          <div style={{ display: 'flex', gap: '4px' }}>
+            <button
+              className="theme-toggle-btn"
+              onClick={handleSoundToggle}
+              title={isMuted ? 'Unmute tactile sound effects' : 'Mute sound effects'}
+              aria-label="Toggle sound effects"
+            >
+              <VolumeIcon muted={isMuted} />
+            </button>
+
+            <button
+              className="theme-toggle-btn"
+              onClick={() => {
+                sounds.playClick();
+                toggleTheme();
+              }}
+              title={isDark ? 'Switch to warm linen theme' : 'Switch to dark theme'}
+              aria-label="Toggle dark/light theme"
+            >
+              {isDark ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </div>
         </div>
 
         {/* Navigation */}
@@ -103,6 +147,8 @@ export default function AppShell() {
               to={item.to}
               className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
               end={item.to === '/overview' || item.to === '/admin/operations'}
+              onClick={() => sounds.playClick()}
+              onMouseEnter={() => sounds.playHover()}
             >
               <span className="nav-item__dot" aria-hidden="true" />
               {item.label}
@@ -118,7 +164,9 @@ export default function AppShell() {
             </div>
             <div className="sidebar-user__info">
               <div className="sidebar-user__name">{user?.name}</div>
-              <div className="sidebar-user__role">{isAdmin ? 'Admin' : user?.apartmentNumber ? `Apt ${user.apartmentNumber}` : 'Resident'}</div>
+              <div className="sidebar-user__role">
+                {isAdmin ? 'Admin' : user?.apartmentNumber ? `Apt ${user.apartmentNumber}` : 'Resident'}
+              </div>
             </div>
           </div>
           <button
