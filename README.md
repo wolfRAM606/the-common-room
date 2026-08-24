@@ -2,7 +2,7 @@
 
 > **Life around home, handled.**
 
-A full-stack society maintenance management platform for residential communities. Built for the Unthinkable Hackathon.
+A full-stack society maintenance management platform for residential communities. 
 
 ---
 
