@@ -1,0 +1,132 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESIDENT
+  ADMIN
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum NotificationType {
+  STATUS_CHANGE
+  IMPORTANT_NOTICE
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            Role     @default(RESIDENT)
+  apartmentNumber String?
+  phone           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  complaints        Complaint[]       @relation("ResidentComplaints")
+  historyActions    ComplaintHistory[] @relation("ActorHistory")
+  noticesCreated    Notice[]          @relation("NoticeAuthor")
+  notificationLogs  NotificationLog[]
+
+  @@map("users")
+}
+
+model Complaint {
+  id          String          @id  // TCR-XXXX format
+  residentId  Int
+  category    String
+  description String
+  photoUrl    String?
+  status      ComplaintStatus @default(OPEN)
+  priority    Priority        @default(LOW)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  resolvedAt  DateTime?
+
+  resident  User               @relation("ResidentComplaints", fields: [residentId], references: [id])
+  history   ComplaintHistory[]
+
+  @@map("complaints")
+}
+
+model ComplaintHistory {
+  id             Int             @id @default(autoincrement())
+  complaintId    String
+  previousStatus ComplaintStatus?
+  newStatus      ComplaintStatus
+  actorId        Int
+  actorRole      Role
+  note           String?
+  timestamp      DateTime        @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User      @relation("ActorHistory", fields: [actorId], references: [id])
+
+  @@map("complaint_history")
+}
+
+model Notice {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  important Boolean  @default(false)
+  createdBy Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation("NoticeAuthor", fields: [createdBy], references: [id])
+
+  @@map("notices")
+}
+
+model SocietySettings {
+  id                  Int      @id @default(1)
+  overdueThresholdDays Int     @default(3)
+  societyName         String   @default("The Common Room")
+  contactEmail        String?
+  defaultPriority     Priority @default(LOW)
+  updatedAt           DateTime @updatedAt
+
+  @@map("society_settings")
+}
+
+model NotificationLog {
+  id          Int                @id @default(autoincrement())
+  userId      Int
+  type        NotificationType
+  referenceId String
+  status      NotificationStatus @default(PENDING)
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_logs")
+}
