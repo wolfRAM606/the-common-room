@@ -2,201 +2,222 @@
 
 > **Life around home, handled.**
 
-A full-stack society maintenance management platform for residential communities. 
+A full-stack society maintenance management platform for apartment and residential communities. Built for the Unthinkable Hackathon with an architectural design aesthetic, interactive 3D visualizations, and zero boilerplate feel.
 
 ---
 
-## Overview
+## 🏛️ Overview
 
-The Common Room provides a transparent maintenance workflow between residents and society administrators.
-
-**Residents** can register, raise complaints, attach photos, track progress in real-time, and read society notices.
-
-**Admins** can triage all complaints, manage status lifecycle, detect overdue issues, publish notices, and view operational analytics.
+**The Common Room** creates a transparent, auditable maintenance workflow between:
+* **Residents** who report issues, attach supporting photographs, track complaint lifecycle, and stay informed via society notices.
+* **Society Administrators** who triage requests, assign priorities, manage resolution workflows, monitor overdue items, and analyze community trends.
 
 ---
 
-## Stack
+## 🌟 Key Features
 
-| Layer    | Technology |
-|----------|------------|
-| Frontend | React 18, Vite, Three.js, Recharts |
-| Backend  | Node.js, Express |
-| Database | PostgreSQL via Prisma ORM |
-| Auth     | JWT (stateless, role-based) |
-| Email    | Nodemailer / Resend |
-| Upload   | Multer (local disk, Cloudinary-ready) |
-| Test     | Jest + Supertest |
+### 1. Resident Portal
+* **One-Click Issue Filing:** Multi-category selector (*Plumbing*, *Electrical*, *Water Supply*, *Elevator*, *Security*, *Parking*, etc.) with description validation and live character count.
+* **Photo Attachment & Preview:** Client-side type & size validation with full-size interactive modal viewer.
+* **Real-time Status Tracking:** Dynamic status pills (`OPEN`, `IN_PROGRESS`, `RESOLVED`), priority badges, and age calculation.
+* **Immutable Audit Timeline:** Complete history records for every transition with timestamps, actor roles, and admin notes.
+* **Interactive 3D Floor Plan:** Dynamic 3D apartment floor layout reflecting active vs. resolved maintenance cells.
+* **Society Notice Board:** Pinned announcements and urgent society broadcasts.
 
----
-
-## Project Structure
-
-```
-the-common-room/
-├── backend/                Express API
-│   ├── prisma/
-│   │   ├── schema.prisma   Database schema
-│   │   └── seed.js         Demo data
-│   ├── src/
-│   │   ├── controllers/    Business logic
-│   │   ├── middleware/      Auth, upload, error
-│   │   ├── routes/          Route definitions
-│   │   └── services/        Email, overdue logic
-│   └── __tests__/           Jest test suite
-└── frontend/               React SPA
-    └── src/
-        ├── components/      Three.js scenes, layout
-        ├── context/          Auth, Toast providers
-        ├── pages/            All page components
-        ├── services/         API clients
-        └── utils/            Helpers
-```
+### 2. Admin Operations Center
+* **Live KPI Dashboard:** Real-time counters for Open, In Progress, Resolved, and Overdue complaints with animated number tickers.
+* **Interactive 3D Campus Inspector:** 3D residential tower model with clickable maintenance zones (*Water Tank*, *Elevator Core*, *Electrical Room*, *Security Gate*, *Parking Bay*).
+* **3D Category Speed Pillars:** Interactive 3D column infographic visualizer comparing category turnaround times.
+* **Smart Operational Triage:** Live debounced search across apartments/residents/descriptions, multi-field filtering, and operational sort orders.
+* **Strict State Machine:** Transactional transitions (`OPEN → IN_PROGRESS → RESOLVED`) wrapped in database `$transaction` blocks.
+* **Dynamic Overdue Threshold:** Configurable overdue duration (e.g. 3 days). Overdue status is computed dynamically at query time—never stored as a stale flag.
+* **Notice Management:** Full CRUD with background asynchronous email notifications to all residents.
+* **Light / Dark Mode:** Native theme switcher with warm linen `#f5f1eb` light mode and deep charcoal `#121110` dark mode.
 
 ---
 
-## Local Setup
+## 💻 Tech Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Frontend** | React 18, Vite | Single-page application with lazy routing |
+| **Styling** | Vanilla CSS & Design Tokens | DM Sans font, architectural warm linen & dark palettes, zero-shadow borders |
+| **3D Engine** | Three.js | Interactive 3D building, 3D floor plans, 3D resolution pillars |
+| **Charts** | Recharts | Resolution time distribution and monthly complaint trends |
+| **Backend** | Node.js, Express | Modular REST API with role-based middleware |
+| **ORM & Database** | Prisma ORM, PostgreSQL | Relational modeling with transactional updates |
+| **Authentication** | JWT (Stateless) | Role-based access control (`RESIDENT` vs `ADMIN`) |
+| **Validation** | Zod | Strict schema validation for all API payloads |
+| **File Upload** | Multer | Type-checked multipart photo uploads |
+| **Testing** | Jest, Supertest | Full integration and unit test suite |
+
+---
+
+## 🚀 Step-by-Step Installation & Run Guide
 
 ### Prerequisites
+* **Node.js** 18.x or higher
+* **npm** 9.x or higher
+* **PostgreSQL Database** (Local or free cloud instance like [Neon.tech](https://neon.tech) or [Supabase](https://supabase.com))
 
-- Node.js 18+
-- PostgreSQL database
-- (Optional) SMTP credentials for email
+---
 
-### Backend
+### Step 1: Clone the Repository
+```bash
+git clone https://github.com/wolfRAM606/the-common-room.git
+cd the-common-room
+```
+
+---
+
+### Step 2: Setup & Start the Backend
+
+1. Navigate to the backend directory:
+   ```bash
+   cd backend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Configure environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+   Open `backend/.env` and ensure `DATABASE_URL` contains your PostgreSQL connection string:
+   ```env
+   DATABASE_URL="postgresql://user:password@ep-xxxx.neon.tech/neondb?sslmode=require"
+   JWT_SECRET="super-secret-jwt-key-minimum-32-characters"
+   PORT=4000
+   ```
+
+4. Push schema models to database and seed demo data:
+   ```bash
+   npx prisma db push
+   node prisma/seed.js
+   ```
+
+5. Start the backend development server:
+   ```bash
+   npm run dev
+   ```
+   * Backend runs at: **`http://localhost:4000`**
+   * Health check endpoint: **`http://localhost:4000/api/health`**
+
+---
+
+### Step 3: Setup & Start the Frontend
+
+Open a **new terminal tab/window**:
+
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Configure environment variables:
+   ```bash
+   cp .env.example .env
+   ```
+   *(Default: `VITE_API_URL=http://localhost:4000`)*
+
+4. Start the frontend development server:
+   ```bash
+   npm run dev
+   ```
+   * Frontend opens at: **`http://localhost:5173`**
+
+---
+
+## 🔑 Demo Credentials
+
+The database is pre-seeded with realistic residential data, historical complaints, audit history, and notices:
+
+| Role | Name | Email | Password | Apartment |
+|---|---|---|---|---|
+| **Admin** | Priya Sharma | `admin@thecommonroom.in` | `admin123` | Office / Committee |
+| **Admin** | Karthik Menon | `ops@thecommonroom.in` | `admin123` | Facility Desk |
+| **Resident** | Ananya Iyer | `ananya.iyer@resident.in` | `resident123` | 4B |
+| **Resident** | Rahul Verma | `rahul.verma@resident.in` | `resident123` | 2A |
+| **Resident** | Deepa Nair | `deepa.nair@resident.in` | `resident123` | 6C |
+| **Resident** | Arjun Kapoor | `arjun.kapoor@resident.in` | `resident123` | 1D |
+| **Resident** | Meera Pillai | `meera.pillai@resident.in` | `resident123` | 3A |
+
+---
+
+## 🧪 Running Automated Tests
+
+Run the complete Jest & Supertest automated backend test suite:
 
 ```bash
 cd backend
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env
-# Edit .env: set DATABASE_URL, JWT_SECRET, etc.
-
-# Push schema and seed demo data
-npx prisma db push
-node prisma/seed.js
-
-# Start development server
-npm run dev
-```
-
-Backend runs on `http://localhost:4000`.
-
-### Frontend
-
-```bash
-cd frontend
-
-# Install dependencies
-npm install
-
-# Configure environment
-cp .env.example .env
-# Set VITE_API_URL=http://localhost:4000
-
-# Start development server
-npm run dev
-```
-
-Frontend runs on `http://localhost:5173`.
-
----
-
-## Demo Credentials
-
-| Role     | Email                         | Password     |
-|----------|-------------------------------|--------------|
-| Admin    | admin@thecommonroom.in        | admin123     |
-| Admin    | ops@thecommonroom.in          | admin123     |
-| Resident | ananya.iyer@resident.in       | resident123  |
-| Resident | rahul.verma@resident.in       | resident123  |
-| Resident | deepa.nair@resident.in        | resident123  |
-| Resident | arjun.kapoor@resident.in      | resident123  |
-| Resident | meera.pillai@resident.in      | resident123  |
-
----
-
-## API Reference
-
-All endpoints prefixed with `/api`.
-
-### Authentication
-| Method | Endpoint         | Auth | Description |
-|--------|-----------------|------|-------------|
-| POST   | /auth/register  | No   | Register as resident |
-| POST   | /auth/login     | No   | Sign in |
-| GET    | /auth/me        | Yes  | Get current user |
-| POST   | /auth/logout    | Yes  | Invalidate session |
-
-### Complaints
-| Method | Endpoint                    | Auth            | Description |
-|--------|-----------------------------|-----------------|-------------|
-| GET    | /complaints                 | Any             | List (resident: own, admin: all) |
-| POST   | /complaints                 | Resident        | Create with optional photo |
-| GET    | /complaints/:id             | Any (scoped)    | Get single complaint |
-| GET    | /complaints/:id/history     | Any (scoped)    | Get audit trail |
-| POST   | /complaints/:id/status      | Admin           | Update status |
-| PATCH  | /complaints/:id             | Admin           | Update priority |
-
-### Notices
-| Method | Endpoint         | Auth     | Description |
-|--------|-----------------|----------|-------------|
-| GET    | /notices        | Any      | List all notices |
-| POST   | /notices        | Admin    | Create notice |
-| PATCH  | /notices/:id    | Admin    | Update notice |
-| DELETE | /notices/:id    | Admin    | Delete notice |
-
-### Admin
-| Method | Endpoint              | Auth  | Description |
-|--------|-----------------------|-------|-------------|
-| GET    | /admin/dashboard      | Admin | Operations metrics |
-| GET    | /admin/analytics      | Admin | Resolution analytics |
-| GET    | /admin/settings       | Admin | Society settings |
-| PATCH  | /admin/settings       | Admin | Update settings |
-
----
-
-## Complaint ID Format
-
-All complaints are assigned IDs in the format `TCR-XXXX` (e.g. `TCR-0001`).
-
-## Overdue Logic
-
-Overdue status is computed at query time — not stored. A complaint is overdue if:
-- Status is `OPEN` or `IN_PROGRESS`
-- Age (from `createdAt`) exceeds the configured `overdueThresholdDays` (default: 3 days)
-
-Resolved complaints are never overdue.
-
-## Status Lifecycle
-
-```
-OPEN → IN_PROGRESS → RESOLVED
-```
-
-Backward transitions are not permitted. Each transition creates an immutable audit record in `ComplaintHistory`.
-
----
-
-## Tests
-
-```bash
-cd backend
-
-# Run full test suite
 npm test
 ```
 
-Covers: registration, login, RBAC, complaint lifecycle, status transitions, overdue detection, notices.
+### Test Coverage Includes:
+* Resident registration & role enforcement (prevents self-assigning admin role)
+* JWT login & token validation
+* Multi-part complaint creation with ID prefix verification (`TCR-XXXX`)
+* Role-based access control (Residents cannot view/edit other residents' private complaints)
+* Complaint status transition state machine validation
+* Query-time overdue detection calculations
+* Notice CRUD & priority pinning authorization
 
 ---
 
-## Design
+## 📁 Repository Structure
 
-- **Font**: DM Sans (Google Fonts)
-- **Palette**: Warm linen `#f5f1eb` · Terracotta `#b5503a` · Charcoal nav `#1e1c1a`
-- **3D**: Three.js architectural building + floor plan scenes (lazy-loaded, graceful degradation)
-- **No shadows** — border-based structure throughout
+```
+the-common-room/
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma          # PostgreSQL relational schema
+│   │   └── seed.js                # Database seed data
+│   ├── src/
+│   │   ├── controllers/           # Business logic (Auth, Complaints, Notices, Admin)
+│   │   ├── middleware/            # JWT Auth, Multer upload, Error handler
+│   │   ├── routes/                # Express route endpoints
+│   │   ├── services/              # Email & Overdue calculation logic
+│   │   └── index.js               # Express application entry
+│   └── __tests__/                 # Jest & Supertest test suite
+├── frontend/
+│   ├── public/                    # Architectural SVG favicons & icons
+│   └── src/
+│       ├── components/
+│       │   ├── common/            # AnimatedCounter
+│       │   ├── layout/            # AppShell & Navigation
+│       │   └── three/             # 3D Building, 3D FloorPlan, 3D Pillars, 3D Inspector
+│       ├── context/               # AuthContext, ThemeContext, ToastContext
+│       ├── pages/
+│       │   ├── admin/             # Operations, Complaints, Notices, Analytics, Settings
+│       │   ├── auth/              # Login, Register
+│       │   └── resident/          # Overview, My Complaints, New Complaint, Detail, Notices, Profile
+│       ├── services/              # Axios API service layer
+│       ├── utils/                 # Helpers & formatters
+│       ├── App.jsx                # Router & Provider tree
+│       └── index.css              # Design system & Light/Dark tokens
+├── .gitignore                     # Hackathon submission compliant gitignore
+└── README.md                      # Comprehensive documentation
+```
+
+---
+
+## 📄 Hackathon Guidelines Compliance
+
+* **Public Repository:** Hosted on `https://github.com/wolfRAM606/the-common-room`
+* **Default Branch:** `main`
+* **Clean Codebase:** Excludes `node_modules`, `.env`, build artifacts (`dist/`), and user upload folders.
+* **Production Build:** Verified with zero build warnings via `npm run build`.
+
+---
+
+## ⚖️ License
+
+MIT License &middot; Built for the Unthinkable Hackathon.

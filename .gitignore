@@ -10,8 +10,10 @@ build/
 .env.local
 .env.*.local
 
-# Uploads
+# Uploads and databases
 uploads/
+*.db
+*.db-journal
 *.log
 
 # Editor
