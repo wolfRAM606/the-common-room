@@ -7,9 +7,11 @@ import TiltCard from '../../components/common/TiltCard';
 import SocietyHealthScore from '../../components/common/SocietyHealthScore';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
+// Lazy-loaded 3D Infographics
+const StatusPillars3D = lazy(() => import('../../components/three/StatusPillars3D'));
+const CategoryVolume3D = lazy(() => import('../../components/three/CategoryVolume3D'));
 const OperationsCanvas3D = lazy(() => import('../../components/three/OperationsCanvas3D'));
 const SocietyInspector3D = lazy(() => import('../../components/three/SocietyInspector3D'));
-const FloorPlanScene = lazy(() => import('../../components/three/FloorPlanScene'));
 
 const STATUS_COLORS = { Open: '#c0956e', 'In Progress': '#4a7fc1', Resolved: '#4a8c65' };
 
@@ -125,53 +127,93 @@ export default function AdminOperations() {
         </TiltCard>
       </div>
 
-      {/* Main Infographics View (3D vs 2D Toggle) */}
+      {/* ─── Main Infographics View (Direct 3D Translations vs 2D Charts) ───── */}
       {viewMode === '3d' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
-          {/* 3D Interactive Operations Sandbox */}
-          <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
-            <div className="panel-header" style={{ borderBottom: '1px solid var(--border)' }}>
-              <div>
-                <span className="section-title">Interactive 3D Operations Sandbox</span>
-                <div className="meta">Click floors to filter · Toggle Day/Night illumination & X-Ray wireframe mode</div>
+        <>
+          {/* Row 1: Direct 3D Translations of Status Distribution and Category Volume */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
+            {/* 3D Status Distribution Monoliths */}
+            <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+              <div className="panel-header" style={{ borderBottom: '1px solid var(--border)', padding: 'var(--sp-4) var(--sp-5)' }}>
+                <div>
+                  <span className="section-title">Status Distribution (3D Monoliths)</span>
+                  <div className="meta">Proportional column heights for Open, In Progress, and Resolved</div>
+                </div>
               </div>
-              {selectedFloor && (
-                <button className="btn btn--ghost btn--sm" onClick={() => setSelectedFloor(null)}>
-                  Clear Floor {selectedFloor}
-                </button>
-              )}
-            </div>
-            <div style={{ height: '380px', position: 'relative' }}>
-              <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
-                <OperationsCanvas3D
-                  complaints={recentActivity.map(h => h.complaint) || []}
-                  onSelectFloor={setSelectedFloor}
-                />
-              </Suspense>
-            </div>
-          </TiltCard>
+              <div style={{ height: '280px', position: 'relative' }}>
+                <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                  <StatusPillars3D
+                    open={summary.open}
+                    inProgress={summary.inProgress}
+                    resolved={summary.resolved}
+                  />
+                </Suspense>
+              </div>
+            </TiltCard>
 
-          {/* 3D Campus Inspector */}
-          <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
-            <div className="panel-header" style={{ borderBottom: '1px solid var(--border)' }}>
-              <div>
-                <span className="section-title">Campus Maintenance Map</span>
-                <div className="meta">Live zones: Lift core, Water tank, Electrical bay</div>
+            {/* 3D Category Volume Skyline */}
+            <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+              <div className="panel-header" style={{ borderBottom: '1px solid var(--border)', padding: 'var(--sp-4) var(--sp-5)' }}>
+                <div>
+                  <span className="section-title">Volume by Category (3D Skyline)</span>
+                  <div className="meta">Extruded architectural columns representing ticket load by category</div>
+                </div>
               </div>
-            </div>
-            <div style={{ height: '380px', position: 'relative' }}>
-              <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
-                <SocietyInspector3D complaints={recentActivity.map(h => h.complaint) || []} />
-              </Suspense>
-            </div>
-          </TiltCard>
-        </div>
+              <div style={{ height: '280px', position: 'relative' }}>
+                <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                  <CategoryVolume3D categoryBreakdown={categoryBreakdown} />
+                </Suspense>
+              </div>
+            </TiltCard>
+          </div>
+
+          {/* Row 2: Interactive 3D Operations Sandbox & Campus Maintenance Map */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
+            {/* 3D Interactive Operations Sandbox */}
+            <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+              <div className="panel-header" style={{ borderBottom: '1px solid var(--border)', padding: 'var(--sp-4) var(--sp-5)' }}>
+                <div>
+                  <span className="section-title">Interactive 3D Operations Sandbox</span>
+                  <div className="meta">Click floors to filter · Toggle Day/Twilight illumination & X-Ray wireframe mode</div>
+                </div>
+                {selectedFloor && (
+                  <button className="btn btn--ghost btn--sm" onClick={() => setSelectedFloor(null)}>
+                    Clear Floor {selectedFloor}
+                  </button>
+                )}
+              </div>
+              <div style={{ height: '360px', position: 'relative' }}>
+                <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                  <OperationsCanvas3D
+                    complaints={recentActivity.map(h => h.complaint) || []}
+                    onSelectFloor={setSelectedFloor}
+                  />
+                </Suspense>
+              </div>
+            </TiltCard>
+
+            {/* 3D Campus Inspector */}
+            <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+              <div className="panel-header" style={{ borderBottom: '1px solid var(--border)', padding: 'var(--sp-4) var(--sp-5)' }}>
+                <div>
+                  <span className="section-title">Campus Maintenance Map</span>
+                  <div className="meta">Live zones: Lift core, Water tank, Electrical bay</div>
+                </div>
+              </div>
+              <div style={{ height: '360px', position: 'relative' }}>
+                <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                  <SocietyInspector3D complaints={recentActivity.map(h => h.complaint) || []} />
+                </Suspense>
+              </div>
+            </TiltCard>
+          </div>
+        </>
       ) : (
         /* Standard 2D Charts */
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
           <TiltCard style={{ padding: 'var(--sp-5)' }}>
             <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Status Distribution</div>
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={statusChartData} barSize={34}>
                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
@@ -187,7 +229,7 @@ export default function AdminOperations() {
 
           <TiltCard style={{ padding: 'var(--sp-5)' }}>
             <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Volume by Category</div>
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={240}>
               <BarChart data={categoryBreakdown.slice(0, 6)} layout="vertical" barSize={16}>
                 <XAxis type="number" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="category" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={100} />
@@ -244,7 +286,7 @@ export default function AdminOperations() {
               ))}
               {recurringIssues.map((r, i) => (
                 <div key={i} className="insight-item insight-item--alert">
-                  Recurring Pattern: <strong>{r.category}</strong> — {r.count} complaints raised in {r.period}
+                  Recurring Pattern: <strong>{r.category}</strong>: {r.count} complaints raised in {r.period}
                 </div>
               ))}
             </div>
