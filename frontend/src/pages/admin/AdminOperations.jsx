@@ -3,18 +3,21 @@ import { Link } from 'react-router-dom';
 import { getDashboard } from '../../services/admin';
 import { formatDate, formatRelative, statusLabel } from '../../utils/helpers';
 import AnimatedCounter from '../../components/common/AnimatedCounter';
+import TiltCard from '../../components/common/TiltCard';
+import SocietyHealthScore from '../../components/common/SocietyHealthScore';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
-const FloorPlanScene = lazy(() => import('../../components/three/FloorPlanScene'));
+const OperationsCanvas3D = lazy(() => import('../../components/three/OperationsCanvas3D'));
 const SocietyInspector3D = lazy(() => import('../../components/three/SocietyInspector3D'));
+const FloorPlanScene = lazy(() => import('../../components/three/FloorPlanScene'));
 
 const STATUS_COLORS = { Open: '#c0956e', 'In Progress': '#4a7fc1', Resolved: '#4a8c65' };
-const CAT_COLOR = '#b5503a';
 
 export default function AdminOperations() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [show3dInspector, setShow3dInspector] = useState(false);
+  const [viewMode, setViewMode] = useState('3d'); // '3d' or '2d'
+  const [selectedFloor, setSelectedFloor] = useState(null);
 
   useEffect(() => {
     getDashboard()
@@ -36,21 +39,33 @@ export default function AdminOperations() {
 
   return (
     <div>
+      {/* Header with Mode Toggle */}
       <div className="page-header">
         <div className="page-header__left">
           <div className="page-header__eyebrow">
             <span className="pulse-indicator" style={{ marginRight: '6px' }} />
             Live Operations Control
           </div>
-          <h1 className="page-title">Society Overview</h1>
+          <h1 className="page-title">Operations Command Center</h1>
         </div>
+
         <div className="page-header__actions">
-          <button
-            className={`btn btn--sm ${show3dInspector ? 'btn--primary' : 'btn--secondary'}`}
-            onClick={() => setShow3dInspector(!show3dInspector)}
-          >
-            {show3dInspector ? 'Hide 3D Campus' : 'Inspect 3D Campus'}
-          </button>
+          {/* 3D Infographics vs 2D Mode Toggle */}
+          <div style={{ display: 'flex', background: 'var(--bg-raised)', padding: '3px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+            <button
+              className={`btn btn--sm ${viewMode === '3d' ? 'btn--primary' : 'btn--ghost'}`}
+              onClick={() => setViewMode('3d')}
+            >
+              3D Infographics
+            </button>
+            <button
+              className={`btn btn--sm ${viewMode === '2d' ? 'btn--primary' : 'btn--ghost'}`}
+              onClick={() => setViewMode('2d')}
+            >
+              2D Charts
+            </button>
+          </div>
+
           <Link to="/admin/complaints" className="btn btn--secondary btn--sm">All complaints</Link>
           <Link to="/admin/complaints?overdue=true" className="btn btn--primary btn--sm">
             View overdue {summary.overdue > 0 ? `(${summary.overdue})` : ''}
@@ -58,83 +73,106 @@ export default function AdminOperations() {
         </div>
       </div>
 
-      {/* Metrics Row with Animated Counters */}
-      <div className="metrics-row" style={{ marginBottom: 'var(--sp-6)' }}>
-        <MetricTile label="Total Complaints" value={<AnimatedCounter value={summary.total} />} />
-        <MetricTile label="Open" value={<AnimatedCounter value={summary.open} />} variant="accent" />
-        <MetricTile label="In Progress" value={<AnimatedCounter value={summary.inProgress} />} />
-        <MetricTile label="Resolved" value={<AnimatedCounter value={summary.resolved} />} variant="resolved" />
-        <MetricTile
-          label="Overdue"
-          value={<AnimatedCounter value={summary.overdue} />}
-          variant={summary.overdue > 0 ? 'overdue' : undefined}
-          sub={summary.highPriorityOverdue > 0 ? `${summary.highPriorityOverdue} high priority` : undefined}
+      {/* Gamified Society Health Score Meter */}
+      <div style={{ marginBottom: 'var(--sp-6)' }}>
+        <SocietyHealthScore
+          total={summary.total}
+          open={summary.open}
+          inProgress={summary.inProgress}
+          resolved={summary.resolved}
+          overdue={summary.overdue}
         />
       </div>
 
-      {/* Optional Interactive 3D Model Explorer Drawer */}
-      {show3dInspector && (
-        <div className="panel interactive-card" style={{ marginBottom: 'var(--sp-6)', overflow: 'hidden' }}>
-          <div className="panel-header">
-            <div>
-              <span className="section-title">Interactive 3D Society Campus</span>
-              <div className="meta">Rotate and inspect maintenance zones across the residential tower.</div>
-            </div>
-            <button className="btn btn--ghost btn--sm" onClick={() => setShow3dInspector(false)}>Close</button>
-          </div>
-          <div className="panel-body" style={{ padding: '0', height: '360px' }}>
-            <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
-              <SocietyInspector3D complaints={recentActivity.map(h => h.complaint) || []} />
-            </Suspense>
-          </div>
-        </div>
-      )}
+      {/* Metrics Row with Tilt Cards & Animated Counters */}
+      <div className="metrics-row" style={{ marginBottom: 'var(--sp-6)' }}>
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="metric-tile__label">Total Complaints</div>
+          <div className="metric-tile__value"><AnimatedCounter value={summary.total} /></div>
+          <div className="metric-tile__sub">All lifetime requests</div>
+        </TiltCard>
 
-      {/* Overdue Alert Banner */}
-      {summary.overdue > 0 && (
-        <div
-          className="interactive-card"
-          style={{
-            position: 'relative',
-            borderRadius: 'var(--radius-md)',
-            overflow: 'hidden',
-            marginBottom: 'var(--sp-6)',
-            border: '1px solid var(--overdue-border)',
-            background: 'var(--overdue-bg)',
-          }}
-        >
-          <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '40%', opacity: 0.4 }}>
-            <Suspense fallback={null}>
-              <FloorPlanScene complaints={[]} />
-            </Suspense>
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="metric-tile__label">Open Queue</div>
+          <div className="metric-tile__value" style={{ color: 'var(--status-open)' }}>
+            <AnimatedCounter value={summary.open} />
           </div>
-          <div style={{ position: 'relative', zIndex: 1, padding: 'var(--sp-5)', background: 'linear-gradient(to right, var(--overdue-bg) 60%, transparent)' }}>
-            <div className="label label--overdue" style={{ marginBottom: 'var(--sp-2)' }}>
-              <span className="pulse-indicator" style={{ background: 'var(--overdue)', marginRight: '6px' }} />
-              Overdue complaints require attention
-            </div>
-            <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--overdue)', marginBottom: 'var(--sp-1)' }}>
-              {summary.overdue} complaint{summary.overdue > 1 ? 's have' : ' has'} exceeded the configured {threshold}-day threshold
-            </div>
-            {summary.highPriorityOverdue > 0 && (
-              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--overdue)', opacity: 0.85 }}>
-                Including {summary.highPriorityOverdue} high-priority urgent maintenance ticket{summary.highPriorityOverdue > 1 ? 's' : ''}
+          <div className="metric-tile__sub">Awaiting triage</div>
+        </TiltCard>
+
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="metric-tile__label">In Progress</div>
+          <div className="metric-tile__value" style={{ color: 'var(--status-progress)' }}>
+            <AnimatedCounter value={summary.inProgress} />
+          </div>
+          <div className="metric-tile__sub">Active work orders</div>
+        </TiltCard>
+
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="metric-tile__label">Resolved</div>
+          <div className="metric-tile__value" style={{ color: 'var(--status-resolved)' }}>
+            <AnimatedCounter value={summary.resolved} />
+          </div>
+          <div className="metric-tile__sub">Completed & verified</div>
+        </TiltCard>
+
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="metric-tile__label">Overdue Items</div>
+          <div className="metric-tile__value" style={{ color: summary.overdue > 0 ? 'var(--overdue)' : 'var(--text-muted)' }}>
+            <AnimatedCounter value={summary.overdue} />
+          </div>
+          <div className="metric-tile__sub">{summary.highPriorityOverdue > 0 ? `${summary.highPriorityOverdue} high priority` : 'None pending'}</div>
+        </TiltCard>
+      </div>
+
+      {/* Main Infographics View (3D vs 2D Toggle) */}
+      {viewMode === '3d' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
+          {/* 3D Interactive Operations Sandbox */}
+          <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+            <div className="panel-header" style={{ borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <span className="section-title">Interactive 3D Operations Sandbox</span>
+                <div className="meta">Click floors to filter · Toggle Day/Night illumination & X-Ray wireframe mode</div>
               </div>
-            )}
-            <Link to="/admin/complaints?overdue=true&sort=priority" className="btn btn--danger btn--sm" style={{ marginTop: 'var(--sp-4)' }}>
-              Review overdue tickets
-            </Link>
-          </div>
-        </div>
-      )}
+              {selectedFloor && (
+                <button className="btn btn--ghost btn--sm" onClick={() => setSelectedFloor(null)}>
+                  Clear Floor {selectedFloor}
+                </button>
+              )}
+            </div>
+            <div style={{ height: '380px', position: 'relative' }}>
+              <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                <OperationsCanvas3D
+                  complaints={recentActivity.map(h => h.complaint) || []}
+                  onSelectFloor={setSelectedFloor}
+                />
+              </Suspense>
+            </div>
+          </TiltCard>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-5)', marginBottom: 'var(--sp-5)' }}>
-        {/* Status Distribution */}
-        <div className="panel interactive-card">
-          <div className="panel-header"><span className="section-title">Status Distribution</span></div>
-          <div className="panel-body">
-            <ResponsiveContainer width="100%" height={170}>
-              <BarChart data={statusChartData} barSize={32}>
+          {/* 3D Campus Inspector */}
+          <TiltCard style={{ padding: '0', overflow: 'hidden' }}>
+            <div className="panel-header" style={{ borderBottom: '1px solid var(--border)' }}>
+              <div>
+                <span className="section-title">Campus Maintenance Map</span>
+                <div className="meta">Live zones: Lift core, Water tank, Electrical bay</div>
+              </div>
+            </div>
+            <div style={{ height: '380px', position: 'relative' }}>
+              <Suspense fallback={<div className="page-loading"><div className="spinner" /></div>}>
+                <SocietyInspector3D complaints={recentActivity.map(h => h.complaint) || []} />
+              </Suspense>
+            </div>
+          </TiltCard>
+        </div>
+      ) : (
+        /* Standard 2D Charts */
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-6)', marginBottom: 'var(--sp-6)' }}>
+          <TiltCard style={{ padding: 'var(--sp-5)' }}>
+            <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Status Distribution</div>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={statusChartData} barSize={34}>
                 <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 12, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: 'var(--bg-nav)', border: '1px solid var(--border-dark)', borderRadius: '4px', color: 'var(--text-on-dark)', fontSize: '13px' }} />
@@ -145,80 +183,99 @@ export default function AdminOperations() {
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          </div>
-        </div>
+          </TiltCard>
 
-        {/* Category Breakdown */}
-        <div className="panel interactive-card">
-          <div className="panel-header"><span className="section-title">Volume by Category</span></div>
-          <div className="panel-body">
-            <ResponsiveContainer width="100%" height={170}>
-              <BarChart data={categoryBreakdown.slice(0, 6)} layout="vertical" barSize={14}>
+          <TiltCard style={{ padding: 'var(--sp-5)' }}>
+            <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Volume by Category</div>
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={categoryBreakdown.slice(0, 6)} layout="vertical" barSize={16}>
                 <XAxis type="number" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="category" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={100} />
                 <Tooltip contentStyle={{ background: 'var(--bg-nav)', border: '1px solid var(--border-dark)', borderRadius: '4px', color: 'var(--text-on-dark)', fontSize: '13px' }} />
                 <Bar dataKey="count" fill="var(--accent)" radius={[0, 2, 2, 0]} />
               </BarChart>
             </ResponsiveContainer>
-          </div>
+          </TiltCard>
         </div>
-      </div>
+      )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-5)' }}>
+      {/* Overdue Alert Banner */}
+      {summary.overdue > 0 && (
+        <TiltCard
+          style={{
+            position: 'relative',
+            borderRadius: 'var(--radius-md)',
+            overflow: 'hidden',
+            marginBottom: 'var(--sp-6)',
+            border: '1px solid var(--overdue-border)',
+            background: 'var(--overdue-bg)',
+            padding: 'var(--sp-5)',
+          }}
+        >
+          <div className="label label--overdue" style={{ marginBottom: 'var(--sp-2)' }}>
+            <span className="pulse-indicator" style={{ background: 'var(--overdue)', marginRight: '6px' }} />
+            Overdue tickets requiring operational intervention
+          </div>
+          <div style={{ fontSize: 'var(--text-md)', fontWeight: 600, color: 'var(--overdue)', marginBottom: 'var(--sp-1)' }}>
+            {summary.overdue} complaint{summary.overdue > 1 ? 's have' : ' has'} exceeded the configured {threshold}-day threshold
+          </div>
+          {summary.highPriorityOverdue > 0 && (
+            <div style={{ fontSize: 'var(--text-sm)', color: 'var(--overdue)', opacity: 0.85 }}>
+              Including {summary.highPriorityOverdue} high-priority urgent maintenance ticket{summary.highPriorityOverdue > 1 ? 's' : ''}
+            </div>
+          )}
+          <Link to="/admin/complaints?overdue=true&sort=priority" className="btn btn--danger btn--sm" style={{ marginTop: 'var(--sp-4)' }}>
+            Review overdue queue
+          </Link>
+        </TiltCard>
+      )}
+
+      {/* Insights & Recent Activity */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-6)' }}>
         {/* Operational Insights */}
-        <div className="panel interactive-card">
-          <div className="panel-header"><span className="section-title">Operational Insights</span></div>
-          <div className="panel-body">
-            {insights.length === 0 && recurringIssues.length === 0 ? (
-              <div className="empty-state__body">No significant patterns detected at this time.</div>
-            ) : (
-              <div className="insight-list">
-                {insights.map((ins, i) => (
-                  <div key={i} className={`insight-item${ins.includes('exceeded') ? ' insight-item--alert' : ''}`}>{ins}</div>
-                ))}
-                {recurringIssues.map((r, i) => (
-                  <div key={i} className="insight-item insight-item--alert">
-                    Recurring Pattern: <strong>{r.category}</strong> — {r.count} complaints raised in {r.period}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Recent Audit Activity */}
-        <div className="panel interactive-card">
-          <div className="panel-header"><span className="section-title">Recent Audit Activity</span></div>
-          <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
-            {recentActivity.length === 0 ? (
-              <div className="empty-state__body">No recent activity.</div>
-            ) : recentActivity.slice(0, 6).map((h) => (
-              <div key={h.id} style={{ display: 'flex', gap: 'var(--sp-3)', alignItems: 'flex-start', paddingBottom: 'var(--sp-3)', borderBottom: '1px solid var(--border)' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', fontWeight: 500 }}>
-                    <Link to={`/admin/complaints/${h.complaint?.id}`} style={{ color: 'var(--accent)' }}>{h.complaint?.id}</Link>
-                    {' '}{h.complaint?.category}
-                  </div>
-                  <div className="meta">
-                    {statusLabel(h.previousStatus)} → {statusLabel(h.newStatus)} by {h.actor?.name}
-                  </div>
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Operational Intelligence</div>
+          {insights.length === 0 && recurringIssues.length === 0 ? (
+            <div className="empty-state__body">No significant anomalies detected at this time.</div>
+          ) : (
+            <div className="insight-list">
+              {insights.map((ins, i) => (
+                <div key={i} className={`insight-item${ins.includes('exceeded') ? ' insight-item--alert' : ''}`}>{ins}</div>
+              ))}
+              {recurringIssues.map((r, i) => (
+                <div key={i} className="insight-item insight-item--alert">
+                  Recurring Pattern: <strong>{r.category}</strong> — {r.count} complaints raised in {r.period}
                 </div>
-                <div className="meta" style={{ flexShrink: 0 }}>{formatRelative(h.timestamp)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+              ))}
+            </div>
+          )}
+        </TiltCard>
 
-function MetricTile({ label, value, variant, sub }) {
-  return (
-    <div className={`metric-tile interactive-card${variant ? ` metric-tile--${variant}` : ''}`}>
-      <div className="metric-tile__label">{label}</div>
-      <div className="metric-tile__value">{value}</div>
-      {sub && <div className="metric-tile__sub">{sub}</div>}
+        {/* Audit Activity */}
+        <TiltCard style={{ padding: 'var(--sp-5)' }}>
+          <div className="section-title" style={{ marginBottom: 'var(--sp-4)' }}>Recent Audit Activity</div>
+          {recentActivity.length === 0 ? (
+            <div className="empty-state__body">No recent audit events.</div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+              {recentActivity.slice(0, 5).map((h) => (
+                <div key={h.id} style={{ display: 'flex', gap: 'var(--sp-3)', alignItems: 'flex-start', paddingBottom: 'var(--sp-3)', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)', fontWeight: 500 }}>
+                      <Link to={`/admin/complaints/${h.complaint?.id}`} style={{ color: 'var(--accent)' }}>{h.complaint?.id}</Link>
+                      {' '}{h.complaint?.category}
+                    </div>
+                    <div className="meta">
+                      {statusLabel(h.previousStatus)} → {statusLabel(h.newStatus)} by {h.actor?.name}
+                    </div>
+                  </div>
+                  <div className="meta" style={{ flexShrink: 0 }}>{formatRelative(h.timestamp)}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </TiltCard>
+      </div>
     </div>
   );
 }
