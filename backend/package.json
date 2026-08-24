@@ -31,7 +31,7 @@
   "author": "The Common Room",
   "license": "MIT",
   "dependencies": {
-    "@prisma/client": "^7.9.1",
+    "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
@@ -46,7 +46,7 @@
   "devDependencies": {
     "jest": "^30.4.2",
     "nodemon": "^3.1.14",
-    "prisma": "^7.9.1",
+    "prisma": "^5.22.0",
     "supertest": "^7.2.2"
   }
 }
