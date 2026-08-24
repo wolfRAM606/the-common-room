@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 /**
- * CustomCursor — Fluid magnetic ambient cursor halo
- * Automatically disables glow when hovering over 3D canvases and .no-cursor-glow containers.
+ * CustomCursor — Fluid magnetic ambient cursor
+ * Completely suppresses all glow/halos over 3D canvases, sandbox tiles, and .no-cursor-glow containers.
  */
 export default function CustomCursor() {
   const [pos, setPos] = useState({ x: -100, y: -100 });
@@ -29,12 +29,15 @@ export default function CustomCursor() {
 
       const target = e.target;
 
-      // Suppress glow on 3D canvases and interactive 3D sandboxes
-      const is3DZone = target.closest('.no-cursor-glow, canvas');
-      setSuppressed(Boolean(is3DZone));
+      // Comprehensive suppression over any 3D canvas, tile, or container
+      const is3DZone = Boolean(
+        target.tagName === 'CANVAS' ||
+        target.closest('.no-cursor-glow, canvas, [data-no-glow="true"], .three-container')
+      );
+      setSuppressed(is3DZone);
 
-      const isClickable = target.closest('button, a, input, select, textarea, [role="button"], .interactive-card');
-      setHovered(Boolean(isClickable) && !is3DZone);
+      const isClickable = Boolean(target.closest('button, a, input, select, textarea, [role="button"], .interactive-card'));
+      setHovered(isClickable && !is3DZone);
     };
 
     const onMouseDown = () => setClicked(true);
@@ -42,7 +45,7 @@ export default function CustomCursor() {
     const onMouseLeave = () => setVisible(false);
     const onMouseEnter = () => setVisible(true);
 
-    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     document.addEventListener('mouseleave', onMouseLeave);
@@ -70,27 +73,27 @@ export default function CustomCursor() {
 
   return (
     <>
-      {/* Outer ambient trailing halo */}
+      {/* Outer subtle halo */}
       <div
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
-          width: hovered ? '44px' : '24px',
-          height: hovered ? '44px' : '24px',
+          width: hovered ? '38px' : '22px',
+          height: hovered ? '38px' : '22px',
           borderRadius: '50%',
           border: '1.5px solid var(--accent)',
           background: hovered ? 'var(--accent-faint)' : 'transparent',
-          transform: `translate3d(${trail.x}px, ${trail.y}px, 0) translate(-50%, -50%) scale(${clicked ? 0.8 : 1})`,
-          transition: 'width 0.2s ease, height 0.2s ease, background 0.2s ease, transform 0.05s linear',
+          transform: `translate3d(${trail.x}px, ${trail.y}px, 0) translate(-50%, -50%) scale(${clicked ? 0.85 : 1})`,
+          transition: 'width 0.18s ease, height 0.18s ease, background 0.18s ease, transform 0.05s linear',
           pointerEvents: 'none',
           zIndex: 99999,
-          opacity: 0.7,
+          opacity: 0.65,
           mixBlendMode: 'difference',
         }}
       />
 
-      {/* Inner sharp focus dot */}
+      {/* Inner precise dot */}
       <div
         style={{
           position: 'fixed',

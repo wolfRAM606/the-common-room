@@ -5,11 +5,9 @@ import { sounds } from '../../utils/soundEffects';
 /**
  * OperationsCanvas3D — Architectural 3D Residential Campus & Operations Sandbox
  *
- * Includes:
- *  - Rich community landscape: grass lawn, walking pathways, stylized trees, benches, perimeter hedges, driveway
- *  - Soft, balanced day & twilight night lighting (warm golden window glow, soft lantern ambient)
- *  - X-Ray infrastructure wireframe toggle
- *  - Interactive floor-by-floor inspection
+ * Night Mode features a rich midnight navy / dark slate blue twilight atmosphere
+ * with soft cool moonlight and warm amber window illumination, ensuring the apartment
+ * tower and surrounding landscape remain clearly visible and aesthetically pleasing.
  */
 export default function OperationsCanvas3D({
   complaints = [],
@@ -54,25 +52,27 @@ export default function OperationsCanvas3D({
 
       scene = new THREE.Scene();
 
-      // Soft architectural fog to blend horizon gracefully (no harsh void)
-      const fogColor = nightMode ? (isDark ? 0x14181f : 0x1c232d) : (isDark ? 0x1e1c1a : 0xede8df);
-      scene.fog = new THREE.FogExp2(fogColor, 0.028);
+      // Rich midnight navy / dark slate blue atmospheric fog
+      const fogColor = nightMode ? 0x111c2e : (isDark ? 0x1e1c1a : 0xede8df);
+      scene.fog = new THREE.FogExp2(fogColor, 0.024);
 
       // Camera
       camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
       camera.position.set(currentZoom, currentCameraY, currentZoom);
       camera.lookAt(0, 2.2, 0);
 
-      // ─── Balanced, Soft Lighting (No harsh black or pure white) ───────────
+      // ─── Balanced Moonlight & Daylight ────────────────────────────────────
+      // In night mode, soft cool navy/blue ambient ensures no pitch black shadows
       const ambientLight = new THREE.AmbientLight(
-        nightMode ? 0x334455 : 0xf2ece1,
-        nightMode ? 0.9 : 1.15
+        nightMode ? 0x4a6582 : 0xf2ece1,
+        nightMode ? 1.15 : 1.15
       );
       scene.add(ambientLight);
 
+      // Main directional light (Day Sun or Night Moonbeam)
       const mainLight = new THREE.DirectionalLight(
-        nightMode ? 0x6688aa : 0xfff2e0,
-        nightMode ? 0.5 : 1.1
+        nightMode ? 0x99bbdd : 0xfff2e0,
+        nightMode ? 0.95 : 1.1
       );
       mainLight.position.set(12, 16, 9);
       mainLight.castShadow = true;
@@ -80,55 +80,57 @@ export default function OperationsCanvas3D({
       mainLight.shadow.mapSize.height = 1024;
       scene.add(mainLight);
 
+      // Fill light (Warm lantern / ambient bounce)
       const fillLight = new THREE.DirectionalLight(
-        nightMode ? 0x223344 : 0xe0d6c8,
-        0.5
+        nightMode ? 0x3d4f66 : 0xe0d6c8,
+        nightMode ? 0.6 : 0.5
       );
       fillLight.position.set(-10, 8, -8);
       scene.add(fillLight);
 
       // ─── Architectural Materials ──────────────────────────────────────────
+      // Tower Facade: Sleek slate-navy in night mode so it is clearly distinct & visible
       const matBuilding = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x2a2825 : (xrayMode ? 0x3d3a36 : (isDark ? 0x36332f : 0xdfd9ce)),
-        roughness: 0.55,
+        color: nightMode ? 0x2e3b4e : (xrayMode ? 0x3d3a36 : (isDark ? 0x36332f : 0xdfd9ce)),
+        roughness: 0.45,
         wireframe: xrayMode,
         transparent: xrayMode,
         opacity: xrayMode ? 0.35 : 1,
       });
 
       const matBalcony = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x383530 : (isDark ? 0x48443e : 0xcfc8bc),
-        roughness: 0.6,
+        color: nightMode ? 0x222c3a : (isDark ? 0x48443e : 0xcfc8bc),
+        roughness: 0.5,
       });
 
       const matWindow = new THREE.MeshBasicMaterial({
-        color: nightMode ? 0xf5b041 : (isDark ? 0x5a7d9a : 0x7aaac8),
+        color: nightMode ? 0xfbbf24 : (isDark ? 0x5a7d9a : 0x7aaac8),
         transparent: true,
         opacity: nightMode ? 0.95 : 0.75,
       });
 
       const matGrass = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x1f2e24 : (isDark ? 0x2d3e30 : 0x7c9878),
-        roughness: 0.85,
-      });
-
-      const matPavement = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x242321 : (isDark ? 0x2a2825 : 0xd2cbbf),
-        roughness: 0.7,
-      });
-
-      const matRoad = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x181716 : (isDark ? 0x1c1a19 : 0x9e988e),
+        color: nightMode ? 0x162c26 : (isDark ? 0x2d3e30 : 0x7c9878),
         roughness: 0.8,
       });
 
-      const matTreeFoliage = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x182c1e : (isDark ? 0x253d2c : 0x5f805a),
+      const matPavement = new THREE.MeshStandardMaterial({
+        color: nightMode ? 0x202b3b : (isDark ? 0x2a2825 : 0xd2cbbf),
+        roughness: 0.65,
+      });
+
+      const matRoad = new THREE.MeshStandardMaterial({
+        color: nightMode ? 0x151c27 : (isDark ? 0x1c1a19 : 0x9e988e),
         roughness: 0.75,
       });
 
+      const matTreeFoliage = new THREE.MeshStandardMaterial({
+        color: nightMode ? 0x183023 : (isDark ? 0x253d2c : 0x5f805a),
+        roughness: 0.7,
+      });
+
       const matTreeTrunk = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x2d211a : 0x6e5241,
+        color: nightMode ? 0x36271e : 0x6e5241,
         roughness: 0.9,
       });
 
@@ -138,7 +140,6 @@ export default function OperationsCanvas3D({
       const root = new THREE.Group();
 
       // ─── 1. Surrounding Campus Ground (Grass, Driveway, Courtyard) ─────────
-      // Main landscape base
       const groundGeo = new THREE.BoxGeometry(18, 0.4, 16);
       const groundMesh = new THREE.Mesh(groundGeo, matGrass);
       groundMesh.position.y = -0.2;
@@ -152,13 +153,13 @@ export default function OperationsCanvas3D({
       plaza.receiveShadow = true;
       root.add(plaza);
 
-      // Society driveway road on the front right
+      // Society driveway road
       const roadGeo = new THREE.BoxGeometry(17.5, 0.04, 2.2);
       const road = new THREE.Mesh(roadGeo, matRoad);
       road.position.set(0, 0.02, 6.2);
       root.add(road);
 
-      // Paved walking path connecting driveway to tower entrance
+      // Walking path
       const pathGeo = new THREE.BoxGeometry(1.8, 0.04, 3.5);
       const path = new THREE.Mesh(pathGeo, matPavement);
       path.position.set(0, 0.03, 3.5);
@@ -172,13 +173,11 @@ export default function OperationsCanvas3D({
       ];
 
       treePositions.forEach(([tx, tz]) => {
-        // Trunk
         const trunkGeo = new THREE.CylinderGeometry(0.12, 0.16, 0.9, 8);
         const trunk = new THREE.Mesh(trunkGeo, matTreeTrunk);
         trunk.position.set(tx, 0.45, tz);
         root.add(trunk);
 
-        // Foliage (double tier for architectural low-poly look)
         const foliageGeo1 = new THREE.ConeGeometry(0.85, 1.4, 7);
         const foliage1 = new THREE.Mesh(foliageGeo1, matTreeFoliage);
         foliage1.position.set(tx, 1.3, tz);
@@ -200,9 +199,11 @@ export default function OperationsCanvas3D({
       hedge2.position.set(4.0, 0.18, 4.8);
       root.add(hedge2);
 
-      // Courtyard wooden benches
+      // Courtyard benches
       const benchGeo = new THREE.BoxGeometry(1.0, 0.2, 0.35);
-      const benchMat = new THREE.MeshStandardMaterial({ color: 0x8a6245 });
+      const benchMat = new THREE.MeshStandardMaterial({
+        color: nightMode ? 0x4a3628 : 0x8a6245
+      });
       const bench1 = new THREE.Mesh(benchGeo, benchMat);
       bench1.position.set(-3.5, 0.15, 2.0);
       root.add(bench1);
@@ -220,7 +221,6 @@ export default function OperationsCanvas3D({
       for (let f = 0; f < floorsCount; f++) {
         const fy = f * (floorH + 0.08);
 
-        // Floor Slab
         const slabGeo = new THREE.BoxGeometry(towerW, floorH, towerD);
         const slab = new THREE.Mesh(slabGeo, matBuilding);
         slab.position.set(0, fy + floorH / 2, 0);
@@ -245,7 +245,7 @@ export default function OperationsCanvas3D({
           root.add(winFront);
 
           const winBack = new THREE.Mesh(winGeo, matWindow);
-          winBack.position.set(wx, fy + floorH / 2, -towerDepth(towerD) - 0.02);
+          winBack.position.set(wx, fy + floorH / 2, -towerD / 2 - 0.02);
           root.add(winBack);
         }
 
@@ -263,21 +263,16 @@ export default function OperationsCanvas3D({
         }
       }
 
-      function towerDepth(td) {
-        return td / 2;
-      }
-
       // ─── 4. Rooftop Overhead Water Tank ───────────────────────────────────
       const tankGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.9, 16);
       const tankMat = new THREE.MeshStandardMaterial({
-        color: nightMode ? 0x3d352e : (isDark ? 0x4a443c : 0xb5503a),
+        color: nightMode ? 0x37475d : (isDark ? 0x4a443c : 0xb5503a),
         roughness: 0.4,
       });
       const tank = new THREE.Mesh(tankGeo, tankMat);
       tank.position.set(-1.0, floorsCount * (floorH + 0.08) + 0.45, 0);
       root.add(tank);
 
-      // Rooftop parapet border
       const parapetGeo = new THREE.BoxGeometry(towerW + 0.1, 0.25, towerD + 0.1);
       const parapet = new THREE.Mesh(parapetGeo, matBalcony);
       parapet.position.set(0, floorsCount * (floorH + 0.08) + 0.12, 0);
@@ -303,10 +298,10 @@ export default function OperationsCanvas3D({
       particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
 
       const particleMat = new THREE.PointsMaterial({
-        color: nightMode ? 0xffcc88 : 0x8c867e,
+        color: nightMode ? 0x93c5fd : 0x8c867e,
         size: 0.07,
         transparent: true,
-        opacity: nightMode ? 0.7 : 0.45,
+        opacity: nightMode ? 0.75 : 0.45,
       });
       const particles = new THREE.Points(particleGeo, particleMat);
       root.add(particles);
@@ -418,6 +413,7 @@ export default function OperationsCanvas3D({
   return (
     <div
       className="no-cursor-glow"
+      data-no-glow="true"
       style={{ position: 'relative', width: '100%', height: '100%', minHeight: '380px' }}
     >
       <div ref={mountRef} style={{ width: '100%', height: '100%', minHeight: '380px' }} />
