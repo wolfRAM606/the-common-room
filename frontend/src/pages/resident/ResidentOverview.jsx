@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { listComplaints } from '../../services/complaints';
 import { listNotices } from '../../services/notices';
 import { formatDate, formatRelative, statusClass, statusLabel, priorityClass, formatOverdueDays } from '../../utils/helpers';
+import AnimatedCounter from '../../components/common/AnimatedCounter';
 
 const FloorPlanScene = lazy(() => import('../../components/three/FloorPlanScene'));
 
@@ -39,10 +40,13 @@ export default function ResidentOverview() {
       {/* Header */}
       <div className="page-header">
         <div className="page-header__left">
-          <div className="page-header__eyebrow">Good morning</div>
-          <h1 className="page-title">{user?.name}</h1>
+          <div className="page-header__eyebrow">
+            <span className="pulse-indicator" style={{ marginRight: '6px' }} />
+            Resident Portal
+          </div>
+          <h1 className="page-title">Welcome back, {user?.name}</h1>
           {user?.apartmentNumber && (
-            <div className="meta" style={{ marginTop: '4px' }}>Apartment {user.apartmentNumber}</div>
+            <div className="meta" style={{ marginTop: '4px' }}>Apartment Unit {user.apartmentNumber}</div>
           )}
         </div>
         <div className="page-header__actions">
@@ -50,39 +54,49 @@ export default function ResidentOverview() {
         </div>
       </div>
 
-      {/* 3D Floor Plan Background + Metrics */}
-      <div style={{ position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', marginBottom: 'var(--sp-6)', border: '1px solid var(--border)' }}>
-        {/* 3D scene as background */}
-        <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '45%', opacity: 0.5 }}>
+      {/* 3D Floor Plan Background + Metrics Overlay */}
+      <div className="interactive-card" style={{ position: 'relative', borderRadius: 'var(--radius-md)', overflow: 'hidden', marginBottom: 'var(--sp-6)', border: '1px solid var(--border)' }}>
+        {/* 3D scene as dynamic background */}
+        <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '45%', opacity: 0.55 }}>
           <Suspense fallback={null}>
             <FloorPlanScene complaints={complaints} />
           </Suspense>
         </div>
 
-        {/* Metrics overlay */}
+        {/* Metrics Overlay with Animated Counters */}
         <div style={{ position: 'relative', zIndex: 1, padding: 'var(--sp-6)', background: 'linear-gradient(to right, var(--bg-surface) 55%, transparent)' }}>
-          <div className="label" style={{ marginBottom: 'var(--sp-4)' }}>Current status</div>
+          <div className="label" style={{ marginBottom: 'var(--sp-4)' }}>Current Apartment Status</div>
           <div style={{ display: 'flex', gap: 'var(--sp-8)', flexWrap: 'wrap' }}>
             <div>
-              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--text-primary)' }}>{active.length}</div>
-              <div className="meta">Active</div>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--text-primary)' }}>
+                <AnimatedCounter value={active.length} />
+              </div>
+              <div className="meta">Active Requests</div>
             </div>
             <div>
-              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-open)' }}>{open.length}</div>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-open)' }}>
+                <AnimatedCounter value={open.length} />
+              </div>
               <div className="meta">Open</div>
             </div>
             <div>
-              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-progress)' }}>{inProgress.length}</div>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-progress)' }}>
+                <AnimatedCounter value={inProgress.length} />
+              </div>
               <div className="meta">In Progress</div>
             </div>
             <div>
-              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-resolved)' }}>{resolved.length}</div>
+              <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--status-resolved)' }}>
+                <AnimatedCounter value={resolved.length} />
+              </div>
               <div className="meta">Resolved</div>
             </div>
             {overdue.length > 0 && (
               <div>
-                <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--overdue)' }}>{overdue.length}</div>
-                <div className="meta">Overdue</div>
+                <div style={{ fontSize: 'var(--text-2xl)', fontWeight: 600, letterSpacing: 'var(--tracking-tight)', color: 'var(--overdue)' }}>
+                  <AnimatedCounter value={overdue.length} />
+                </div>
+                <div className="meta">Overdue Attention</div>
               </div>
             )}
           </div>
@@ -93,7 +107,7 @@ export default function ResidentOverview() {
         {/* Recent Activity */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--sp-4)' }}>
-            <h2 className="section-title">Recent complaints</h2>
+            <h2 className="section-title">My Recent Requests</h2>
             <Link to="/complaints" className="btn btn--ghost btn--sm">View all</Link>
           </div>
 
@@ -104,7 +118,7 @@ export default function ResidentOverview() {
               <Link to="/complaints/new" className="btn btn--primary btn--sm" style={{ marginTop: '8px' }}>Report an issue</Link>
             </div>
           ) : (
-            <div className="panel">
+            <div className="panel interactive-card">
               <table className="data-table">
                 <thead>
                   <tr>
@@ -119,7 +133,7 @@ export default function ResidentOverview() {
                   {recent.map(c => (
                     <tr key={c.id} className={c.overdue ? '--overdue' : ''}>
                       <td data-label="ID">
-                        <Link to={`/complaints/${c.id}`} style={{ color: 'var(--accent)', fontWeight: 500, fontFamily: 'monospace', fontSize: '13px' }}>
+                        <Link to={`/complaints/${c.id}`} style={{ color: 'var(--accent)', fontWeight: 600, fontFamily: 'monospace', fontSize: '13px' }}>
                           {c.id}
                         </Link>
                       </td>
@@ -138,21 +152,21 @@ export default function ResidentOverview() {
           )}
         </div>
 
-        {/* Important Notices */}
+        {/* Important Society Notices */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--sp-4)' }}>
-            <h2 className="section-title">Notices</h2>
+            <h2 className="section-title">Society Notices</h2>
             <Link to="/notices" className="btn btn--ghost btn--sm">View all</Link>
           </div>
 
           {importantNotices.length === 0 ? (
-            <div className="panel" style={{ padding: 'var(--sp-5)' }}>
+            <div className="panel interactive-card" style={{ padding: 'var(--sp-5)' }}>
               <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>No important notices at this time.</div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
               {importantNotices.slice(0, 3).map(n => (
-                <div key={n.id} className="notice-card notice-card--important">
+                <div key={n.id} className="notice-card notice-card--important interactive-card">
                   <div className="notice-card__header">
                     <div style={{ flex: 1 }}>
                       <div className="label label--accent" style={{ marginBottom: '4px' }}>Important</div>
