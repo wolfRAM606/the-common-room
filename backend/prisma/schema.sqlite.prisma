@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id              Int      @id @default(autoincrement())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            String   @default("RESIDENT")
+  apartmentNumber String?
+  phone           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  complaints        Complaint[]        @relation("ResidentComplaints")
+  historyActions    ComplaintHistory[] @relation("ActorHistory")
+  noticesCreated    Notice[]           @relation("NoticeAuthor")
+  notificationLogs  NotificationLog[]
+
+  @@map("users")
+}
+
+model Complaint {
+  id          String    @id
+  residentId  Int
+  category    String
+  description String
+  photoUrl    String?
+  status      String    @default("OPEN")
+  priority    String    @default("LOW")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  resolvedAt  DateTime?
+
+  resident User               @relation("ResidentComplaints", fields: [residentId], references: [id])
+  history  ComplaintHistory[]
+
+  @@map("complaints")
+}
+
+model ComplaintHistory {
+  id             Int      @id @default(autoincrement())
+  complaintId    String
+  previousStatus String?
+  newStatus      String
+  actorId        Int
+  actorRole      String
+  note           String?
+  timestamp      DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  actor     User      @relation("ActorHistory", fields: [actorId], references: [id])
+
+  @@map("complaint_history")
+}
+
+model Notice {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  important Boolean  @default(false)
+  createdBy Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author User @relation("NoticeAuthor", fields: [createdBy], references: [id])
+
+  @@map("notices")
+}
+
+model SocietySettings {
+  id                   Int      @id @default(1)
+  overdueThresholdDays Int      @default(3)
+  societyName          String   @default("The Common Room")
+  contactEmail         String?
+  defaultPriority      String   @default("LOW")
+  updatedAt            DateTime @updatedAt
+
+  @@map("society_settings")
+}
+
+model NotificationLog {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  type        String
+  referenceId String
+  status      String    @default("PENDING")
+  sentAt      DateTime?
+  error       String?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("notification_logs")
+}
