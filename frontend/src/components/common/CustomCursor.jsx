@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 /**
  * CustomCursor — Fluid magnetic ambient cursor halo
- * Replicates the playful, tactile feel of ollivere.co with smooth spring tracking.
+ * Automatically disables glow when hovering over 3D canvases and .no-cursor-glow containers.
  */
 export default function CustomCursor() {
   const [pos, setPos] = useState({ x: -100, y: -100 });
@@ -10,9 +10,9 @@ export default function CustomCursor() {
   const [hovered, setHovered] = useState(false);
   const [clicked, setClicked] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [suppressed, setSuppressed] = useState(false);
 
   useEffect(() => {
-    // Only enable on fine pointer devices (desktops/laptops)
     if (window.matchMedia('(pointer: coarse)').matches) return;
 
     let mouseX = -100;
@@ -27,10 +27,14 @@ export default function CustomCursor() {
       setPos({ x: mouseX, y: mouseY });
       if (!visible) setVisible(true);
 
-      // Check if hovering over clickable element
       const target = e.target;
-      const isClickable = target.closest('button, a, input, select, textarea, [role="button"], .interactive-card, canvas');
-      setHovered(Boolean(isClickable));
+
+      // Suppress glow on 3D canvases and interactive 3D sandboxes
+      const is3DZone = target.closest('.no-cursor-glow, canvas');
+      setSuppressed(Boolean(is3DZone));
+
+      const isClickable = target.closest('button, a, input, select, textarea, [role="button"], .interactive-card');
+      setHovered(Boolean(isClickable) && !is3DZone);
     };
 
     const onMouseDown = () => setClicked(true);
@@ -44,7 +48,6 @@ export default function CustomCursor() {
     document.addEventListener('mouseleave', onMouseLeave);
     document.addEventListener('mouseenter', onMouseEnter);
 
-    // Spring loop for smooth trailing halo
     const loop = () => {
       trailX += (mouseX - trailX) * 0.22;
       trailY += (mouseY - trailY) * 0.22;
@@ -63,18 +66,18 @@ export default function CustomCursor() {
     };
   }, [visible]);
 
-  if (!visible) return null;
+  if (!visible || suppressed) return null;
 
   return (
     <>
-      {/* Outer ambient trailing ring */}
+      {/* Outer ambient trailing halo */}
       <div
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
-          width: hovered ? '44px' : '26px',
-          height: hovered ? '44px' : '26px',
+          width: hovered ? '44px' : '24px',
+          height: hovered ? '44px' : '24px',
           borderRadius: '50%',
           border: '1.5px solid var(--accent)',
           background: hovered ? 'var(--accent-faint)' : 'transparent',
@@ -82,7 +85,7 @@ export default function CustomCursor() {
           transition: 'width 0.2s ease, height 0.2s ease, background 0.2s ease, transform 0.05s linear',
           pointerEvents: 'none',
           zIndex: 99999,
-          opacity: 0.75,
+          opacity: 0.7,
           mixBlendMode: 'difference',
         }}
       />
