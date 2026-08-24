@@ -2,7 +2,25 @@
 
 > **Life around home, handled.**
 
-A full-stack society maintenance management platform for apartment and residential communities. Built for the Unthinkable Hackathon with an architectural design aesthetic, interactive 3D visualizations, and zero boilerplate feel.
+A full-stack society maintenance management platform for residential communities. Built with an architectural aesthetic, interactive 3D infographics (Three.js), and zero boilerplate feel.
+
+---
+
+## 🌐 Live Cloud Deployment
+
+| Component | Platform | Live URL / Status |
+|---|---|---|
+| **Frontend Web App** | **Vercel** | [https://the-common-room-eight.vercel.app](https://the-common-room-eight.vercel.app) |
+| **Backend REST API** | **Render** | Node.js Express Cloud Web Service |
+| **Database** | **Neon Cloud** | PostgreSQL (AWS `ap-southeast-1`) |
+
+### 🔑 Instant Demo Credentials
+
+| Role | Email | Password | Details |
+|---|---|---|---|
+| **Society Admin** | `admin@thecommonroom.in` | `admin123` | Full access to 3D Operations, Triage, Notices & Analytics |
+| **Resident** | `ananya.iyer@resident.in` | `resident123` | Apt 4B - Submit complaints, view 3D floor plan & notices |
+| **Resident** | `vikram.mehta@resident.in` | `resident123` | Apt 2A - Active overdue complaint records |
 
 ---
 
